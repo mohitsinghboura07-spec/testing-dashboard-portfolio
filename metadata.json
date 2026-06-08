@@ -1,0 +1,6 @@
+{
+  "name": "Software Testing Portfolio Dashboard",
+  "description": "A full-stack dashboard for managing and showcasing software test cases, complete with pass-rate graphs, stats, PDF report downloading, and an exportable Python FastAPI backend.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}

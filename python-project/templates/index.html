@@ -1,0 +1,881 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Software Testing Portfolio Dashboard</title>
+    <!-- Tailwind CSS Standard CDN -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Lucide Icons CDN -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+    <!-- jsPDF Library for client-side report rendering -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+        body {
+            font-family: 'Inter', sans-serif;
+            background-color: #f8fafc;
+        }
+        .font-mono {
+            font-family: 'JetBrains Mono', monospace;
+        }
+    </style>
+</head>
+<body class="min-h-screen text-slate-800 flex flex-col">
+
+    {% if show_login_only %}
+    <!-- Login Page View -->
+    <div class="flex-1 flex items-center justify-center p-6">
+        <div class="max-w-md w-full bg-white rounded-2xl shadow-xl border border-slate-100 overflow-hidden">
+            <div class="p-8 bg-slate-900 text-white text-center">
+                <div class="inline-flex p-3 bg-slate-800 rounded-xl mb-4 border border-slate-700">
+                    <i data-lucide="shield-check" class="w-8 h-8 text-emerald-400"></i>
+                </div>
+                <h1 class="text-2xl font-bold tracking-tight">QA Portfolio Login</h1>
+                <p class="text-slate-400 text-sm mt-1">Software Testing Dashboard</p>
+            </div>
+            
+            <form action="/login" method="POST" class="p-8 space-y-6">
+                <!-- Session/Error Alert status -->
+                <script>
+                    const params = new URLSearchParams(window.location.search);
+                    if (params.get('error')) {
+                        document.write(`
+                            <div class="p-4 bg-rose-50 border border-rose-100 text-rose-700 text-sm rounded-lg flex items-center gap-2">
+                                <i data-lucide="alert-circle" class="w-4 h-4 shrink-0"></i>
+                                <span>${decodeURIComponent(params.get('error'))}</span>
+                            </div>
+                        `);
+                    }
+                </script>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-2">Username</label>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                            <i data-lucide="user" class="w-4 h-4"></i>
+                        </span>
+                        <input type="text" name="username" value="admin" required
+                            class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent transition"
+                            placeholder="Enter username">
+                    </div>
+                </div>
+
+                <div>
+                    <div class="flex justify-between items-center mb-2">
+                        <label class="text-xs font-semibold uppercase tracking-wider text-slate-500">Password</label>
+                    </div>
+                    <div class="relative">
+                        <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                            <i data-lucide="lock" class="w-4 h-4"></i>
+                        </span>
+                        <input type="password" name="password" value="admin123" required
+                            class="w-full pl-10 pr-4 py-3 bg-slate-50 border border-slate-200 rounded-xl text-slate-900 focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent transition"
+                            placeholder="Enter password">
+                    </div>
+                </div>
+
+                <button type="submit" 
+                    class="w-full py-3 bg-slate-900 hover:bg-slate-800 active:bg-slate-950 text-white font-medium rounded-xl transition flex items-center justify-center gap-2 shadow-lg shadow-slate-900/10 cursor-pointer">
+                    <span>Sign In</span>
+                    <i data-lucide="arrow-right" class="w-4 h-4"></i>
+                </button>
+
+                <div class="text-center pt-2">
+                    <p class="text-xs text-slate-400">Default Demo Credentials:</p>
+                    <p class="text-xs font-mono text-slate-500 mt-1 select-all bg-slate-50 py-1.5 rounded-lg border border-slate-100">
+                        admin / admin123
+                    </p>
+                </div>
+            </form>
+        </div>
+    </div>
+    {% else %}
+    <!-- Dashboard Main View -->
+    <header class="bg-white border-b border-slate-200 sticky top-0 z-40">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8">
+            <div class="flex justify-between h-16 items-center">
+                <div class="flex items-center gap-3">
+                    <div class="p-2 bg-slate-900 rounded-lg text-white">
+                        <i data-lucide="terminal" class="w-5 h-5"></i>
+                    </div>
+                    <div>
+                        <h1 class="text-lg font-bold text-slate-900 tracking-tight">QA Portfolio</h1>
+                        <p class="text-xs text-slate-500 font-medium">Software Testing Dashboard</p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-4">
+                    <div class="hidden sm:flex items-center gap-2 bg-slate-50 px-3 py-1.5 rounded-lg border border-slate-100">
+                        <div class="w-2 h-2 bg-emerald-500 rounded-full animate-pulse"></div>
+                        <span class="text-xs font-semibold text-slate-600 uppercase tracking-wide">SQLite DB Connected</span>
+                    </div>
+                    <div class="flex items-center gap-3">
+                        <span class="text-sm font-medium text-slate-700">Hi, <strong class="text-slate-900">{{ user }}</strong></span>
+                        <a href="/logout" class="p-2 text-slate-500 hover:text-rose-600 hover:bg-rose-50 rounded-lg transition" title="Log Out">
+                            <i data-lucide="log-out" class="w-5 h-5"></i>
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </header>
+
+    <main class="flex-1 max-w-7xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-8">
+        
+        <!-- Welcome banner -->
+        <div class="bg-slate-900 text-white rounded-2xl p-6 sm:p-8 relative overflow-hidden shadow-xl shadow-slate-900/10">
+            <div class="absolute -right-20 -bottom-20 w-80 h-80 bg-slate-800 rounded-full opacity-30"></div>
+            <div class="absolute -right-10 -top-10 w-40 h-40 bg-slate-800 rounded-full opacity-30"></div>
+            <div class="relative max-w-2xl">
+                <span class="inline-flex px-2.5 py-1 bg-emerald-500/10 border border-emerald-500/20 text-emerald-300 rounded-full text-xs font-semibold mb-3">Live Testing Repository</span>
+                <h2 class="text-3xl font-bold tracking-tight">Software Developer in Test (SDET) Portfolio</h2>
+                <p class="text-slate-300 mt-2 text-sm sm:text-base leading-relaxed">
+                    Welcome to my automated and exploratory testing credentials dashboard. This application showcases executed test cases covering Authentication, Cart checkout pipelines, Payment gateways, Search parameters checks, and CSRF/SQL security configurations.
+                </p>
+            </div>
+        </div>
+
+        <!-- Metric Counter Widgets Stats Cards -->
+        <div class="grid grid-cols-2 lg:grid-cols-5 gap-4">
+            <!-- Total Cases -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Total Scenarios</span>
+                    <div class="p-2 bg-indigo-50 text-indigo-600 rounded-xl">
+                        <i data-lucide="database" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div>
+                    <h3 id="stat-total" class="text-3xl font-bold text-slate-900">0</h3>
+                    <p class="text-xs text-slate-500 mt-1">Covering 5 major modules</p>
+                </div>
+            </div>
+
+            <!-- Passed Cases -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Passed</span>
+                    <div class="p-2 bg-emerald-50 text-emerald-600 rounded-xl">
+                        <i data-lucide="check-circle-2" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div>
+                    <h3 id="stat-passed" class="text-3xl font-bold text-emerald-600">0</h3>
+                    <p class="text-xs text-slate-500 mt-1">Validation success</p>
+                </div>
+            </div>
+
+            <!-- Failed Cases -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Failed</span>
+                    <div class="p-2 bg-rose-50 text-rose-600 rounded-xl">
+                        <i data-lucide="x-circle" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div>
+                    <h3 id="stat-failed" class="text-3xl font-bold text-rose-600">0</h3>
+                    <p class="text-xs text-slate-500 mt-1">Blockers discovered</p>
+                </div>
+            </div>
+
+            <!-- Skipped Cases -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Skipped</span>
+                    <div class="p-2 bg-amber-50 text-amber-600 rounded-xl">
+                        <i data-lucide="help-circle" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div>
+                    <h3 id="stat-skipped" class="text-3xl font-bold text-amber-600">0</h3>
+                    <p class="text-xs text-slate-500 mt-1">Environment pending</p>
+                </div>
+            </div>
+
+            <!-- Pass Rate Progress -->
+            <div class="bg-white p-5 rounded-2xl border border-slate-200/80 shadow-sm flex flex-col justify-between col-span-2 lg:col-span-1">
+                <div class="flex items-center justify-between mb-4">
+                    <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">Core Pass Rate</span>
+                    <div class="p-2 bg-teal-50 text-teal-600 rounded-xl">
+                        <i data-lucide="percent" class="w-4 h-4"></i>
+                    </div>
+                </div>
+                <div>
+                    <div class="flex items-baseline gap-1">
+                        <h3 id="stat-rate" class="text-3xl font-bold text-slate-900">0%</h3>
+                    </div>
+                    <!-- Pass rate progress bar -->
+                    <div class="w-full bg-slate-100 h-2 rounded-full mt-2.5 overflow-hidden">
+                        <div id="stat-rate-bar" class="bg-emerald-500 h-2 rounded-full transition-all duration-500" style="width: 0%"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+
+        <!-- Filter bar & Commands -->
+        <div class="bg-white p-4 rounded-xl border border-slate-200/80 shadow-sm flex flex-col sm:flex-row gap-4 items-center justify-between">
+            <!-- Filter Pills -->
+            <div class="flex items-center gap-2 overflow-x-auto w-full sm:w-auto">
+                <span class="text-xs font-semibold text-slate-400 uppercase tracking-widest hidden md:inline mr-2">Filter:</span>
+                <button onclick="setFilter('All')" id="filter-btn-All"
+                    class="filter-pill px-4 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition bg-slate-900 text-white">
+                    All Cases
+                </button>
+                <button onclick="setFilter('Pass')" id="filter-btn-Pass"
+                    class="filter-pill px-4 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition bg-slate-100 hover:bg-slate-200 text-slate-700">
+                    Pass
+                </button>
+                <button onclick="setFilter('Fail')" id="filter-btn-Fail"
+                    class="filter-pill px-4 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition bg-slate-100 hover:bg-slate-200 text-slate-700">
+                    Fail
+                </button>
+                <button onclick="setFilter('Skip')" id="filter-btn-Skip"
+                    class="filter-pill px-4 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition bg-slate-100 hover:bg-slate-200 text-slate-700">
+                    Skip
+                </button>
+            </div>
+
+            <!-- Search and additions -->
+            <div class="flex items-center gap-3 w-full sm:w-auto justify-end">
+                <div class="relative w-full sm:w-64">
+                    <span class="absolute inset-y-0 left-0 pl-3 flex items-center text-slate-400">
+                        <i data-lucide="search" class="w-4 h-4"></i>
+                    </span>
+                    <input type="text" id="search-input" oninput="applyFiltersAndSearch()"
+                        class="w-full pl-9 pr-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-slate-900 focus:border-transparent transition"
+                        placeholder="Search title, details, module...">
+                </div>
+
+                <button onclick="downloadPDFReport()"
+                    class="px-4 py-2 bg-white border border-slate-200 hover:bg-slate-50 text-slate-700 font-medium rounded-xl text-xs transition flex items-center gap-2 cursor-pointer shadow-sm">
+                    <i data-lucide="download" class="w-3.5 h-3.5 text-slate-500"></i>
+                    <span class="hidden md:inline">Download PDF</span>
+                </button>
+
+                <button onclick="openFormModal()"
+                    class="px-4 py-2 bg-slate-900 hover:bg-slate-800 text-white font-medium rounded-xl text-xs transition flex items-center gap-2 cursor-pointer shadow-lg shadow-slate-900/5 whitespace-nowrap">
+                    <i data-lucide="plus" class="w-4 h-4"></i>
+                    <span>Add Test Case</span>
+                </button>
+            </div>
+        </div>
+
+        <!-- Main lists of cases -->
+        <div class="bg-white rounded-2xl border border-slate-200/85 overflow-hidden shadow-sm">
+            <div class="overflow-x-auto">
+                <table class="w-full text-left border-collapse">
+                    <thead>
+                        <tr class="bg-slate-50 border-b border-slate-200">
+                            <th class="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-400 w-24">ID</th>
+                            <th class="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-400">Scenario/Title</th>
+                            <th class="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-400 w-36">Module</th>
+                            <th class="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-400 w-28">Status</th>
+                            <th class="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-400 w-24 text-right">Time</th>
+                            <th class="px-6 py-4 text-xs font-bold uppercase tracking-wider text-slate-400 w-36 text-center">Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody id="test-cases-table-body" class="divide-y divide-slate-100">
+                        <!-- Filled by Javascript dynamically -->
+                    </tbody>
+                </table>
+            </div>
+            
+            <div id="no-results-view" class="hidden p-12 text-center">
+                <div class="w-12 h-12 bg-slate-50 rounded-full flex items-center justify-center mx-auto mb-4 border border-slate-100">
+                    <i data-lucide="file-warning" class="w-6 h-6 text-slate-400"></i>
+                </div>
+                <h4 class="text-sm font-semibold text-slate-900">No matching test cases found</h4>
+                <p class="text-xs text-slate-500 mt-1">Try adjusting your filters or search criteria.</p>
+            </div>
+        </div>
+
+    </main>
+
+    <!-- Footer with project guidelines setup -->
+    <footer class="bg-slate-900 text-slate-400 text-xs py-8 mt-12 border-t border-slate-800">
+        <div class="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 flex flex-col md:flex-row items-center justify-between gap-6">
+            <div class="flex items-center gap-3">
+                <i data-lucide="shield-check" class="w-5 h-5 text-emerald-400"></i>
+                <div>
+                    <span class="font-bold text-white">Full-Stack QA Testing Dashboard</span>
+                    <p class="text-slate-500 mt-0.5">Built with Python FastAPI, Jinja2, SQLite, and Tailwind CSS</p>
+                </div>
+            </div>
+            
+            <div class="flex flex-wrap gap-4 text-slate-400">
+                <button onclick="toggleSetupModal()" class="hover:text-white transition font-medium cursor-pointer">
+                    Windows Setup Instructions
+                </button>
+                <span class="text-slate-700">|</span>
+                <span class="text-slate-500">&copy; 2026 Developer Portfolio Campaign</span>
+            </div>
+        </div>
+    </footer>
+
+
+    <!-- MODAL: ADD / EDIT DIALOG -->
+    <div id="case-modal" class="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[90vh] overflow-y-auto shadow-2xl border border-slate-100 animate-in fade-in zoom-in-95 duration-200">
+            <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-50">
+                <div>
+                    <h3 id="modal-title" class="text-base font-bold text-slate-900">Add Test Case</h3>
+                    <p id="modal-subtitle" class="text-xs text-slate-500 mt-0.5">Create a new software test scenario inside the SQLite database</p>
+                </div>
+                <button onclick="closeModal()" class="p-1 px-2.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-slate-100 transition text-sm cursor-pointer font-bold">
+                    ✕
+                </button>
+            </div>
+            
+            <form id="case-form" onsubmit="handleFormSubmit(event)" class="p-6 space-y-4">
+                <input type="hidden" id="form-case-id">
+                
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Scenario Title *</label>
+                        <input type="text" id="form-title" required placeholder="e.g. Verify password requirements alert"
+                            class="w-full px-4.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-slate-950 focus:border-transparent transition text-slate-900">
+                    </div>
+                    
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Target Module *</label>
+                        <select id="form-module" required
+                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-slate-950 focus:border-transparent transition text-slate-900">
+                            <option value="Authentication">Authentication</option>
+                            <option value="Cart">Cart</option>
+                            <option value="Payment">Payment</option>
+                            <option value="Search">Search</option>
+                            <option value="Security">Security</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Description</label>
+                    <textarea id="form-description" rows="2" placeholder="Provide a summary of the test scope..."
+                        class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-slate-950 focus:border-transparent transition text-slate-900"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Result Status *</label>
+                        <select id="form-status" required
+                            class="w-full px-4 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-slate-950 focus:border-transparent transition text-slate-900">
+                            <option value="Pass">Pass</option>
+                            <option value="Fail">Fail</option>
+                            <option value="Skip">Skip</option>
+                        </select>
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Execution Time (ms)</label>
+                        <input type="number" id="form-execution-time" placeholder="150"
+                            class="w-full px-4.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-slate-950 focus:border-transparent transition text-slate-900">
+                    </div>
+
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Date Executed</label>
+                        <input type="date" id="form-date-run"
+                            class="w-full px-4 py-2 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-slate-950 focus:border-transparent transition text-slate-900">
+                    </div>
+                </div>
+
+                <div>
+                    <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Steps to Replicate</label>
+                    <textarea id="form-steps" rows="3" placeholder="1. Navigate to...\n2. Fill...\n3. Click..."
+                        class="w-full px-4.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-slate-950 focus:border-transparent transition text-slate-900 font-mono"></textarea>
+                </div>
+
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Expected Result Outcome</label>
+                        <input type="text" id="form-expected" placeholder="Proper validation error alerts trigger"
+                            class="w-full px-4.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-slate-950 focus:border-transparent transition text-slate-900">
+                    </div>
+                    <div>
+                        <label class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1.5">Actual Result Received</label>
+                        <input type="text" id="form-actual" placeholder="Verification message loaded on screen"
+                            class="w-full px-4.5 py-2.5 bg-slate-50 border border-slate-200 rounded-xl text-xs focus:outline-none focus:ring-2 focus:ring-slate-950 focus:border-transparent transition text-slate-900">
+                    </div>
+                </div>
+
+                <div class="pt-4 border-t border-slate-100 flex items-center justify-end gap-3">
+                    <button type="button" onclick="closeModal()"
+                        class="px-4.5 py-2.5 bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-semibold rounded-xl transition cursor-pointer">
+                        Cancel
+                    </button>
+                    <button type="submit"
+                        class="px-5 py-2.5 bg-slate-900 hover:bg-slate-800 text-white text-xs font-semibold rounded-xl transition cursor-pointer flex items-center gap-1.5">
+                        <i data-lucide="check" class="w-3.5 h-3.5"></i>
+                        <span>Save Test Case</span>
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+
+    <!-- MODAL: WINDOWS SETUP INSTRUCTIONS FOR BEGINNER -->
+    <div id="setup-modal" class="fixed inset-0 bg-slate-950/40 backdrop-blur-sm z-50 flex items-center justify-center p-4 hidden">
+        <div class="bg-white rounded-2xl max-w-2xl w-full max-h-[85vh] overflow-y-auto shadow-2xl border border-slate-100 animate-in fade-in duration-200">
+            <div class="p-6 border-b border-slate-100 flex items-center justify-between bg-slate-900 text-white">
+                <div class="flex items-center gap-2">
+                    <i data-lucide="help-circle" class="w-5 h-5 text-emerald-400"></i>
+                    <div>
+                        <h3 class="text-base font-bold">Windows Beginner Setup Guide</h3>
+                        <p class="text-xs text-slate-400 mt-0.5">Quickly run this Python FastAPI server locally</p>
+                    </div>
+                </div>
+                <button onclick="toggleSetupModal()" class="p-1 px-2.5 rounded-lg text-slate-400 hover:text-white hover:bg-slate-800 transition text-sm cursor-pointer font-bold">
+                    ✕
+                </button>
+            </div>
+            
+            <div class="p-6 space-y-6 text-sm leading-relaxed text-slate-700">
+                <div class="space-y-2">
+                    <h4 class="font-bold text-slate-900 flex items-center gap-1.5 text-xs uppercase tracking-wider text-slate-500">
+                        <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-800 flex items-center justify-center text-[10px] font-bold">1</span>
+                        Prerequisites
+                    </h4>
+                    <p class="text-xs text-slate-600 pl-6">
+                        Make sure Python is installed on your system. You can download and install it from <a href="https://python.org" target="_blank" class="text-indigo-600 hover:underline">python.org</a>. Make sure check <strong>"Add python.exe to PATH"</strong> during install.
+                    </p>
+                </div>
+
+                <div class="space-y-3">
+                    <h4 class="font-bold text-slate-900 flex items-center gap-1.5 text-xs uppercase tracking-wider text-slate-500">
+                        <span class="w-5 h-5 rounded-full bg-slate-100 text-slate-800 flex items-center justify-center text-[10px] font-bold">2</span>
+                        Step-by-Step Commands
+                    </h4>
+                    
+                    <div class="pl-6 space-y-4">
+                        <div class="space-y-1.5">
+                            <span class="text-xs font-semibold text-slate-800 block">Step A: Extract / Open the project folder</span>
+                            <p class="text-xs text-slate-500">Open Command Prompt (cmd.exe) and navigate to your extracted folder:</p>
+                            <pre class="bg-slate-50 p-3 rounded-lg text-xs font-mono border border-slate-100 text-slate-700 block">cd PATH_TO_YOUR_EXTRACTED_FOLDER</pre>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <span class="text-xs font-semibold text-slate-800 block">Step B: Create a Virtual Environment (Recommended)</span>
+                            <p class="text-xs text-slate-500">Run the virtual environment initialization wizard using the standard Windows <strong>py launcher command</strong>:</p>
+                            <pre class="bg-slate-50 p-3 rounded-lg text-xs font-mono border border-slate-100 text-slate-700 block">py -m venv venv</pre>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <span class="text-xs font-semibold text-slate-800 block">Step C: Activate the Environment</span>
+                            <pre class="bg-slate-50 p-3 rounded-lg text-xs font-mono border border-slate-100 text-slate-700 block">venv\Scripts\activate</pre>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <span class="text-xs font-semibold text-slate-800 block">Step D: Install Dependencies</span>
+                            <p class="text-xs text-slate-500">Install the preconfigured FastAPI library targets:</p>
+                            <pre class="bg-slate-50 p-3 rounded-lg text-xs font-mono border border-slate-100 text-slate-700 block">py -m pip install -r requirements.txt</pre>
+                        </div>
+
+                        <div class="space-y-1.5">
+                            <span class="text-xs font-semibold text-slate-800 block">Step E: Run the FastAPI server</span>
+                            <p class="text-xs text-slate-500">Launch the Uvicorn live server using the Python py helper:</p>
+                            <pre class="bg-slate-50 p-3 rounded-lg text-xs font-mono border border-slate-100 text-slate-700 block">py -m uvicorn main:app --reload --port 8000</pre>
+                        </div>
+                    </div>
+                </div>
+
+                <div class="p-4 bg-emerald-50 rounded-xl border border-emerald-100 text-xs text-emerald-800 flex items-start gap-2.5">
+                    <i data-lucide="check-circle-2" class="w-4 h-4 shrink-0 mt-0.5"></i>
+                    <div>
+                        <strong class="font-bold">Verify Success:</strong> Once uvicorn is running, open your web browser and go to <a href="http://127.0.0.1:8000" target="_blank" class="font-semibold underline">http://127.0.0.1:8000</a> to interact with your complete, fully functional local software testing repository dashboard, complete with persistent SQLite records backup!
+                    </div>
+                </div>
+            </div>
+            
+            <div class="p-4 bg-slate-50 border-t border-slate-100 flex justify-end">
+                <button onclick="toggleSetupModal()" class="px-5 py-2 bg-slate-900 hover:bg-slate-800 text-white font-semibold text-xs rounded-lg transition cursor-pointer">
+                    Got it! Close Instructions
+                </button>
+            </div>
+        </div>
+    </div>
+
+
+    <!-- CLIENT SIDE REACTIVE JAVASCRIPT ENGINE -->
+    <script>
+        // Store our state in the running DOM memory
+        let testCasesList = [];
+        let currentFilter = 'All';
+
+        // Initialize Lucide icon tags
+        document.addEventListener("DOMContentLoaded", () => {
+            lucide.createIcons();
+            // Load test cases on boot
+            fetch('/api/testcases')
+                .then(res => res.json())
+                .then(data => {
+                    // Jinja fallback if rendering occurs otherwise
+                    testCasesList = data || [];
+                    populateInitialCases(testCasesList);
+                    applyFiltersAndSearch();
+                    updateMetrics();
+                })
+                .catch(err => {
+                    console.error("Error reading initial test cases", err);
+                });
+        });
+
+        // Set Executed Date Default is today
+        document.getElementById('form-date-run').value = new Date().toISOString().split('T')[0];
+
+        function populateInitialCases(cases) {
+            testCasesList = cases;
+        }
+
+        // Apply visual updates of calculations
+        function updateMetrics() {
+            const total = testCasesList.length;
+            const passed = testCasesList.filter(c => c.status === 'Pass').length;
+            const failed = testCasesList.filter(c => c.status === 'Fail').length;
+            const skipped = testCasesList.filter(c => c.status === 'Skip').length;
+            const passRate = total > 0 ? Math.round((passed / total) * 100) : 0;
+
+            document.getElementById('stat-total').innerText = total;
+            document.getElementById('stat-passed').innerText = passed;
+            document.getElementById('stat-failed').innerText = failed;
+            document.getElementById('stat-skipped').innerText = skipped;
+            document.getElementById('stat-rate').innerText = passRate + '%';
+            document.getElementById('stat-rate-bar').style.width = passRate + '%';
+        }
+
+        // Render standard test case table row item
+        function renderTestCaseRow(tc) {
+            let badgeClass = 'bg-slate-100 text-slate-700';
+            let checkIcon = 'help-circle';
+            if (tc.status === 'Pass') {
+                badgeClass = 'bg-emerald-50 border border-emerald-100 text-emerald-700';
+                checkIcon = 'check-circle-2';
+            } else if (tc.status === 'Fail') {
+                badgeClass = 'bg-rose-50 border border-rose-100 text-rose-700';
+                checkIcon = 'x-circle';
+            } else if (tc.status === 'Skip') {
+                badgeClass = 'bg-amber-50 border border-amber-100 text-amber-700';
+                checkIcon = 'alert-triangle';
+            }
+
+            return `
+                <tr class="hover:bg-slate-50 transition" id="case-row-${tc.id}">
+                    <td class="px-6 py-4.5 whitespace-nowrap text-xs font-mono font-semibold text-slate-500">${String(tc.id).startsWith('tc-') ? tc.id : 'TC-' + tc.id}</td>
+                    <td class="px-6 py-4.5">
+                        <div class="text-xs font-semibold text-slate-900">${escapeHtml(tc.title)}</div>
+                        ${tc.description ? `<p class="text-[11px] text-slate-400 mt-1 line-clamp-1">${escapeHtml(tc.description)}</p>` : ''}
+                    </td>
+                    <td class="px-6 py-4.5 whitespace-nowrap">
+                        <span class="inline-flex items-center px-2 py-0.5 rounded-md text-[10px] font-bold bg-slate-100 text-slate-600 border border-slate-200/50 uppercase tracking-wider">${tc.module}</span>
+                    </td>
+                    <td class="px-6 py-4.5 whitespace-nowrap">
+                        <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-semibold ${badgeClass}">
+                            <i data-lucide="${checkIcon}" class="w-3.5 h-3.5"></i>
+                            <span>${tc.status}</span>
+                        </span>
+                    </td>
+                    <td class="px-6 py-4.5 whitespace-nowrap text-right text-xs font-mono text-slate-500">${tc.executionTime ? tc.executionTime + ' ms' : '--'}</td>
+                    <td class="px-6 py-4.5 whitespace-nowrap text-center text-xs font-medium space-x-1.5">
+                        <button onclick="editTestCase('${tc.id}')" class="px-3 py-1 bg-white border border-slate-200 hover:bg-slate-50 rounded-lg text-slate-600 hover:text-slate-900 transition font-semibold cursor-pointer">
+                            Edit
+                        </button>
+                        <button onclick="deleteTestCase('${tc.id}')" class="px-3 py-1 bg-rose-50 text-rose-600 hover:bg-rose-100 rounded-lg transition font-semibold cursor-pointer border border-rose-100 hover:border-rose-200">
+                            Delete
+                        </button>
+                    </td>
+                </tr>
+            `;
+        }
+
+        // Apply general state filters
+        function setFilter(filter) {
+            currentFilter = filter;
+            document.querySelectorAll('.filter-pill').forEach(btn => {
+                btn.className = 'filter-pill px-4 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition bg-slate-100 hover:bg-slate-200 text-slate-700';
+            });
+            document.getElementById(`filter-btn-${filter}`).className = 'filter-pill px-4 py-1.5 rounded-lg text-xs font-medium cursor-pointer transition bg-slate-900 text-white';
+            
+            applyFiltersAndSearch();
+        }
+
+        function applyFiltersAndSearch() {
+            const query = document.getElementById('search-input').value.toLowerCase().trim();
+            const body = document.getElementById('test-cases-table-body');
+            body.innerHTML = '';
+
+            const filteredAndSearched = testCasesList.filter(tc => {
+                // Apply Status Filter
+                if (currentFilter !== 'All' && tc.status !== currentFilter) {
+                    return false;
+                }
+                // Apply Text Search
+                if (query) {
+                    const textContent = `${tc.id} ${tc.title} ${tc.description || ''} ${tc.module} ${tc.status} ${tc.steps || ''}`.toLowerCase();
+                    if (!textContent.includes(query)) {
+                        return false;
+                    }
+                }
+                return true;
+            });
+
+            if (filteredAndSearched.length === 0) {
+                document.getElementById('no-results-view').classList.remove('hidden');
+            } else {
+                document.getElementById('no-results-view').classList.add('hidden');
+                filteredAndSearched.forEach(tc => {
+                    body.innerHTML += renderTestCaseRow(tc);
+                });
+                lucide.createIcons();
+            }
+        }
+
+        // Open interactive Modal
+        function openFormModal(isEdit = false) {
+            document.getElementById('case-modal').classList.remove('hidden');
+            if (!isEdit) {
+                document.getElementById('modal-title').innerText = 'Add Test Case';
+                document.getElementById('modal-subtitle').innerText = 'Insert a new test validation case inside the sqlite database';
+                document.getElementById('case-form').reset();
+                document.getElementById('form-case-id').value = '';
+                document.getElementById('form-date-run').value = new Date().toISOString().split('T')[0];
+            }
+        }
+
+        function closeModal() {
+            document.getElementById('case-modal').classList.add('hidden');
+        }
+
+        function toggleSetupModal() {
+            const modal = document.getElementById('setup-modal');
+            modal.classList.toggle('hidden');
+            lucide.createIcons();
+        }
+
+        // Handles Add / Edit Submit form
+        function handleFormSubmit(event) {
+            event.preventDefault();
+
+            const caseId = document.getElementById('form-case-id').value;
+            const testCaseData = {
+                title: document.getElementById('form-title').value,
+                module: document.getElementById('form-module').value,
+                description: document.getElementById('form-description').value,
+                status: document.getElementById('form-status').value,
+                executionTime: parseInt(document.getElementById('form-execution-time').value) || 0,
+                dateRun: document.getElementById('form-date-run').value,
+                steps: document.getElementById('form-steps').value,
+                expectedResult: document.getElementById('form-expected').value,
+                actualResult: document.getElementById('form-actual').value
+            };
+
+            const isEdit = caseId && caseId.trim() !== '';
+            const url = isEdit ? `/api/testcases/${caseId}` : '/api/testcases';
+            const method = isEdit ? 'PUT' : 'POST';
+
+            fetch(url, {
+                method: method,
+                headers: {
+                    'Content-Type': 'application/json'
+                },
+                body: JSON.stringify(testCaseData)
+            })
+            .then(res => {
+                if (!res.ok) throw new Error("API action issue");
+                return res.json();
+            })
+            .then(savedRecord => {
+                if (isEdit) {
+                    // Update main memory array
+                    const idx = testCasesList.findIndex(c => String(c.id) === String(caseId));
+                    if (idx !== -1) {
+                        testCasesList[idx] = { ...testCasesList[idx], ...testCaseData };
+                    }
+                } else {
+                    // Add standard object
+                    testCaseData.id = savedRecord.id || String(Date.now());
+                    testCasesList.unshift(testCaseData);
+                }
+                
+                closeModal();
+                applyFiltersAndSearch();
+                updateMetrics();
+            })
+            .catch(err => {
+                alert("Error connecting to server. Make sure Python is running locally. Outputing details in console.");
+                console.error(err);
+            });
+        }
+
+        // Open Modal to Edit existingcase
+        function editTestCase(id) {
+            const tc = testCasesList.find(c => String(c.id) === String(id));
+            if (!tc) return;
+
+            document.getElementById('form-case-id').value = tc.id;
+            document.getElementById('form-title').value = tc.title;
+            document.getElementById('form-module').value = tc.module;
+            document.getElementById('form-description').value = tc.description || '';
+            document.getElementById('form-status').value = tc.status;
+            document.getElementById('form-execution-time').value = tc.executionTime || 0;
+            document.getElementById('form-date-run').value = tc.dateRun || '';
+            document.getElementById('form-steps').value = tc.steps || '';
+            document.getElementById('form-expected').value = tc.expectedResult || '';
+            document.getElementById('form-actual').value = tc.actualResult || '';
+
+            document.getElementById('modal-title').innerText = 'Modify Test Case';
+            document.getElementById('modal-subtitle').innerText = `Editing test scenario: ${tc.id}`;
+            openFormModal(true);
+        }
+
+        // Request clean deletion from sqlite database
+        function deleteTestCase(id) {
+            if (!confirm(`Are you sure you want to delete test case: ${id}?`)) return;
+
+            fetch(`/api/testcases/${id}`, {
+                method: 'DELETE'
+            })
+            .then(res => {
+                if (!res.ok) throw new Error("Delete error");
+                return res.json();
+            })
+            .then(() => {
+                testCasesList = testCasesList.filter(c => String(c.id) !== String(id));
+                applyFiltersAndSearch();
+                updateMetrics();
+            })
+            .catch(err => {
+                console.error("Database connection failure", err);
+                alert("Failed to delete record. Please check server state details.");
+            });
+        }
+
+        // Generate high quality test reports PDF using client jsPDF library
+        function downloadPDFReport() {
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF('p', 'mm', 'a4');
+            
+            // Header panel decoration
+            doc.setFillColor(15, 23, 42); // slate 900
+            doc.rect(0, 0, 210, 38, 'F');
+            
+            doc.setTextColor(255, 255, 255);
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(20);
+            doc.text("Software Testing Portfolio Report", 14, 16);
+            
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(10);
+            doc.text("Generated: " + new Date().toLocaleDateString(), 14, 23);
+            doc.text("Project: Full-Stack Repositories Dashboard & SQLite Records", 14, 28);
+            
+            // Summary KPIs block info
+            doc.setFillColor(248, 250, 252); // slate-50 background card
+            doc.rect(14, 46, 182, 34, 'F');
+            doc.setDrawColor(226, 232, 240); // slate-200 border
+            doc.rect(14, 46, 182, 34, 'D');
+
+            const total = testCasesList.length;
+            const passed = testCasesList.filter(c => c.status === 'Pass').length;
+            const failed = testCasesList.filter(c => c.status === 'Fail').length;
+            const skipped = testCasesList.filter(c => c.status === 'Skip').length;
+            const passRate = total > 0 ? Math.round((passed / total) * 100) : 0;
+
+            doc.setTextColor(51, 65, 85); // slate-700
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10);
+            doc.text("DASHBOARD KEY METRICS:", 20, 53);
+
+            doc.setFont("helvetica", "normal");
+            doc.setFontSize(9);
+            doc.text(`Total Scenarios: ${total}`, 20, 61);
+            doc.text(`Passed Scenarios: ${passed}`, 20, 68);
+            doc.text(`Failed Defects: ${failed}`, 20, 75);
+
+            doc.text(`Skipped Scenarios: ${skipped}`, 120, 61);
+            doc.text(`Platform Pass Rate: ${passRate}%`, 120, 68);
+
+            // Populate table Header titles
+            doc.setFont("helvetica", "bold");
+            doc.setFontSize(10);
+            doc.setTextColor(15, 23, 42);
+            doc.text("INDEX ID", 14, 94);
+            doc.text("TEST CASE SCENARIO TITLE", 42, 94);
+            doc.text("MODULE", 138, 94);
+            doc.text("STATUS", 174, 94);
+
+            doc.setDrawColor(15, 23, 42);
+            doc.setLineWidth(0.4);
+            doc.line(14, 97, 196, 97);
+
+            // Loop and plot cases details
+            let yCursor = 104;
+            testCasesList.forEach((tc, idx) => {
+                if (yCursor > 275) {
+                    doc.addPage();
+                    yCursor = 20;
+                    // Draw mini header on page extension
+                    doc.setFont("helvetica", "bold");
+                    doc.setFontSize(8);
+                    doc.setTextColor(148, 163, 184);
+                    doc.text("SOFTWARE TESTING DASHBOARD PORTFOLIO - Continued Page", 14, 10);
+                    doc.line(14, 12, 196, 12);
+                    yCursor = 18;
+                }
+
+                doc.setFont("helvetica", "normal");
+                doc.setFontSize(9);
+                doc.setTextColor(100, 116, 139); // slate-500
+                doc.text(String(tc.id).startsWith('tc-') ? String(tc.id).toUpperCase() : `TC-${tc.id}`, 14, yCursor);
+
+                // Title string check with proper clipping
+                doc.setTextColor(30, 41, 59); // slate-800
+                doc.setFont("helvetica", "medium");
+                
+                // Truncate long titles to fit cleanly inside pdf grid limit dimensions
+                let displayTitle = tc.title;
+                if (displayTitle.length > 50) {
+                    displayTitle = displayTitle.substring(0, 48) + "...";
+                }
+                doc.text(displayTitle, 42, yCursor);
+
+                doc.setTextColor(71, 85, 105);
+                doc.text(tc.module, 138, yCursor);
+
+                // Set status text and relative color mapping
+                if (tc.status === 'Pass') {
+                    doc.setTextColor(16, 185, 129); // emerald-500
+                } else if (tc.status === 'Fail') {
+                    doc.setTextColor(239, 68, 68); // Red rose-500
+                } else {
+                    doc.setTextColor(245, 158, 11); // Amber yellow-500
+                }
+                doc.setFont("helvetica", "bold");
+                doc.text(tc.status, 174, yCursor);
+
+                // Draw line separator between reports row listings
+                doc.setDrawColor(241, 245, 249);
+                doc.setLineWidth(0.15);
+                doc.line(14, yCursor + 2.5, 196, yCursor + 2.5);
+
+                yCursor += 8.5;
+            });
+
+            // Auto Trigger file download actions on completion
+            doc.save("testing-portfolio-report.pdf");
+        }
+
+        // Helper string sanitization escape logic
+        function escapeHtml(str) {
+            if (!str) return '';
+            return str
+                .replace(/&/g, "&amp;")
+                .replace(/</g, "&lt;")
+                .replace(/>/g, "&gt;")
+                .replace(/"/g, "&quot;")
+                .replace(/'/g, "&#039;");
+        }
+    </script>
+    {% endif %}
+</body>
+</html>
